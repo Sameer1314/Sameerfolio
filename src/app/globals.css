@@ -1,0 +1,148 @@
+@import "tailwindcss";
+
+:root {
+  --bg-canvas: #FAF9F6;
+  --surface-card: #FFFFFF;
+  --ink-primary: #111315;
+  --ink-muted: #5A626A;
+}
+
+@layer base {
+  html {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    scroll-behavior: auto;
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--ink-primary);
+    overflow-x: hidden;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  ::selection {
+    background-color: var(--ink-primary);
+    color: var(--bg-canvas);
+  }
+}
+
+/* Typography helpers */
+.font-display {
+  font-family: var(--font-syne), var(--font-space), system-ui, sans-serif;
+}
+
+.font-sans-editorial {
+  font-family: var(--font-space), system-ui, -apple-system, sans-serif;
+}
+
+.font-mono-tech {
+  font-family: var(--font-jetbrains), ui-monospace, SFMono-Regular, monospace;
+}
+
+.font-jp {
+  font-family: var(--font-noto-jp), "Hiragino Kaku Gothic ProN", sans-serif;
+}
+
+.jp-vertical {
+  writing-mode: vertical-rl;
+  text-orientation: upright;
+  letter-spacing: 0.2em;
+}
+
+/* 3D Book Mechanics */
+.book-stage {
+  perspective: 2000px;
+  perspective-origin: 50% 50%;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Monochrome Manga Paper & Halftone Textures */
+.manga-halftone {
+  background-image: radial-gradient(rgba(17, 19, 21, 0.14) 1px, transparent 1px);
+  background-size: 7px 7px;
+}
+
+.manga-speedlines {
+  background-image: repeating-linear-gradient(
+    -75deg,
+    transparent,
+    transparent 14px,
+    rgba(17, 19, 21, 0.045) 14px,
+    rgba(17, 19, 21, 0.045) 15.5px
+  );
+}
+
+.manga-frame {
+  border: 1.5px solid var(--ink-primary);
+  background-color: var(--surface-card);
+  box-shadow: 0 14px 36px -14px rgba(17, 19, 21, 0.14);
+}
+
+.manga-work-card {
+  border: 1.5px solid var(--ink-primary);
+  background-color: var(--surface-card);
+  box-shadow: 5px 5px 0px var(--ink-primary);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.manga-work-card:hover {
+  transform: translate3d(-2px, -2px, 0);
+  box-shadow: 7px 7px 0px var(--ink-primary);
+}
+
+.no-select-drag,
+.no-select-drag * {
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-user-drag: none;
+}
+
+.spine-crease-left {
+  background: linear-gradient(
+    to left,
+    rgba(17, 19, 21, 0.18) 0%,
+    rgba(17, 19, 21, 0.05) 12%,
+    transparent 35%
+  );
+}
+
+.spine-crease-right {
+  background: linear-gradient(
+    to right,
+    rgba(17, 19, 21, 0.18) 0%,
+    rgba(17, 19, 21, 0.05) 12%,
+    transparent 35%
+  );
+}
+
+@media (hover: hover) and (pointer: fine) {
+  body,
+  a,
+  button,
+  [role="button"] {
+    cursor: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preserve-3d {
+    transform: none !important;
+  }
+
+  .manga-work-card,
+  .manga-work-card:hover {
+    transform: none !important;
+    transition: none !important;
+  }
+}

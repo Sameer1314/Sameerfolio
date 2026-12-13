@@ -3,6 +3,7 @@ import path from "node:path";
 import MangaBookHero from "@/components/sections/MangaBookHero";
 import PersonaSection from "@/components/sections/PersonaSection";
 import MangaGridWorks from "@/components/sections/MangaGridWorks";
+import ArsenalSection from "@/components/sections/ArsenalSection";
 import CleanFooter from "@/components/sections/CleanFooter";
 import { PORTFOLIO_DATA } from "@/data/portfolioData";
 
@@ -14,7 +15,9 @@ function collectAvailablePublicAssets(): Record<string, boolean> {
     PORTFOLIO_DATA.bookCover.stageBackgroundPoster,
     ...PORTFOLIO_DATA.openSpread.leftPanels.map((p) => p.image),
     ...PORTFOLIO_DATA.openSpread.rightPanels.map((p) => p.image),
-    ...PORTFOLIO_DATA.persona.staggeredCards.map((c) => c.image),
+    ...PORTFOLIO_DATA.persona.staggeredCards
+      .map((c) => c.image)
+      .filter((img): img is string => Boolean(img)),
     ...PORTFOLIO_DATA.works.map((w) => w.artworkImage),
     PORTFOLIO_DATA.persona.resumeUrl,
   ];
@@ -35,6 +38,7 @@ export default function HomePage() {
       <MangaBookHero availableAssets={availableAssets} />
       <PersonaSection availableAssets={availableAssets} />
       <MangaGridWorks availableAssets={availableAssets} />
+      <ArsenalSection />
       <CleanFooter />
     </main>
   );

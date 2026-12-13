@@ -38,11 +38,15 @@ export default function PersonaSection({
               {
                 y: speed,
                 ease: "none",
+                force3D: true,
                 scrollTrigger: {
                   trigger: sectionRef.current,
                   start: "top bottom",
                   end: "bottom top",
                   scrub: 0.25,
+                  onToggle: (self) => {
+                    card.style.willChange = self.isActive ? "transform" : "auto";
+                  },
                 },
               }
             );
@@ -67,11 +71,15 @@ export default function PersonaSection({
                 y: speed,
                 opacity: 1,
                 ease: "none",
+                force3D: true,
                 scrollTrigger: {
                   trigger: card,
                   start: "top 92%",
                   end: "bottom 20%",
                   scrub: 0.25,
+                  onToggle: (self) => {
+                    card.style.willChange = self.isActive ? "transform" : "auto";
+                  },
                 },
               }
             );
@@ -127,7 +135,7 @@ export default function PersonaSection({
               href={persona.resumeUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111315] bg-[#FFFFFF] px-7 py-3 font-mono-tech text-xs font-semibold tracking-widest text-[#111315] shadow-[0_8px_24px_-10px_rgba(17,19,21,0.2)] transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#111315] hover:text-[#FAF9F6]"
+              className="inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111315] bg-[#FFFFFF] px-7 py-3 font-mono-tech text-xs font-semibold tracking-widest text-[#111315] shadow-[0_8px_24px_-10px_rgba(17,19,21,0.2)] transition-[transform,background-color,color] duration-200 ease-out hover:-translate-y-0.5 hover:bg-[#111315] hover:text-[#FAF9F6] motion-reduce:transition-none motion-reduce:hover:transform-none"
             >
               <span>{persona.resumeLabel}</span>
               <ArrowUpRight className="h-3.5 w-3.5" />
@@ -142,7 +150,7 @@ export default function PersonaSection({
               key={card.id}
               data-speed={card.parallaxSpeed}
               tabIndex={0}
-              className={`persona-parallax-card group relative will-change-transform ${
+              className={`persona-parallax-card group relative ${
                 CARD_LAYOUT_CLASSES[idx] ?? ""
               }`}
             >
@@ -176,12 +184,12 @@ export default function PersonaSection({
                     </div>
                   ) : (
                     <MangaArtwork
-                      src={card.image}
+                      src={card.image ?? ""}
                       alt={card.frameLabel}
                       variant={
                         card.id as "art-card-1" | "art-card-2" | "art-card-3"
                       }
-                      hasAsset={Boolean(availableAssets[card.image])}
+                      hasAsset={Boolean(card.image && availableAssets[card.image])}
                       containImage={Boolean(card.containImage)}
                     />
                   )}

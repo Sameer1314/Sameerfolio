@@ -12,26 +12,34 @@ import FloatingDock from "@/components/core/FloatingDock";
 
 const syne = Syne({
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
   variable: "--font-syne",
 });
 
 const spaceGrotesk = Space_Grotesk({
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
   variable: "--font-space",
 });
 
 const notoSansJp = Noto_Sans_JP({
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
   variable: "--font-noto-jp",
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ["latin"],
+  display: "swap",
+  preload: true,
   variable: "--font-jetbrains",
 });
 
 export const metadata: Metadata = {
-  title: "SAMEER SHIVAGAN — MANGA VOLUME PORTFOLIO",
+  title: "Sameer Shivagan portfolio",
   description:
     "Minimalist black-and-white editorial manga & 3D physical book portfolio of Sameer Shivagan — Full-Stack Web Developer & Enterprise SAP Executive.",
 };

@@ -2,6 +2,7 @@
 
 import { useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
+import Image from "next/image";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 import { ArrowDown } from "lucide-react";
@@ -18,12 +19,14 @@ function setBookOpenedState(opened: boolean) {
 function SpreadPanelCard({
   panel,
   hasAsset,
+  priority = false,
 }: {
   panel: MangaSpreadPanel;
   hasAsset: boolean;
+  priority?: boolean;
 }) {
   return (
-    <div className="flex min-h-0 flex-1 flex-col overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF]">
+    <div className="manga-3d-panel flex min-h-0 flex-1 flex-col overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF]">
       <div className="flex shrink-0 items-center justify-between border-b border-[#111315] bg-[#FAF9F6] px-2.5 py-1">
         <span className="font-mono-tech text-[9px] font-bold tracking-widest text-[#111315]">
           {panel.panelCode}
@@ -40,6 +43,7 @@ function SpreadPanelCard({
           variant={panel.id as "lp-1" | "lp-2" | "rp-1" | "rp-2"}
           hasAsset={hasAsset}
           containImage={Boolean(panel.containImage)}
+          priority={priority}
           className={panel.containImage ? "pb-9" : ""}
         />
         <div className="absolute right-2 bottom-2 left-2 max-w-[92%] border border-[#111315] bg-[#FFFFFF]/95 px-2 py-1">
@@ -154,23 +158,18 @@ export default function MangaBookHero({
   const rightPageRef = useRef<HTMLDivElement>(null);
   const hintRef = useRef<HTMLDivElement>(null);
 
-  // Mobile 3D Cover & Stacked Spread Refs
+  // Mobile 2D Cover & Stacked Spread Refs
   const mobileHeroRef = useRef<HTMLDivElement>(null);
   const mobileBgRef = useRef<HTMLDivElement>(null);
-  const mobileTiltRef = useRef<HTMLDivElement>(null);
   const mobileBookRef = useRef<HTMLDivElement>(null);
-  const mobileCoverHingeRef = useRef<HTMLDivElement>(null);
+  const mobileCoverCardRef = useRef<HTMLDivElement>(null);
   const mobileUnderPageRef = useRef<HTMLDivElement>(null);
   const mobileHintRef = useRef<HTMLDivElement>(null);
   const mobileSpreadRef = useRef<HTMLDivElement>(null);
 
-  // 3D interactive tilt & drag state
+  // Desktop 3D interactive tilt & drag state
   const scrollProgressRef = useRef(0);
   const desktopTiltToRef = useRef<{
-    xTo: gsap.QuickToFunc;
-    yTo: gsap.QuickToFunc;
-  } | null>(null);
-  const mobileTiltToRef = useRef<{
     xTo: gsap.QuickToFunc;
     yTo: gsap.QuickToFunc;
   } | null>(null);
@@ -179,13 +178,11 @@ export default function MangaBookHero({
     pointerId: number | null;
     startX: number;
     startY: number;
-    target: "desktop" | "mobile" | null;
   }>({
     active: false,
     pointerId: null,
     startX: 0,
     startY: 0,
-    target: null,
   });
 
   const [coverImgFailed, setCoverImgFailed] = useState(false);
@@ -195,6 +192,27 @@ export default function MangaBookHero({
   const hasStageVideo = availableAssets[bookCover.stageBackground] ?? true;
   const hasStagePoster =
     availableAssets[bookCover.stageBackgroundPoster] ?? true;
+
+  const setDesktopWillChange = (active: boolean) => {
+    const value = active ? "transform" : "auto";
+    if (bgStageRef.current) bgStageRef.current.style.willChange = value;
+    if (spreadZoomRef.current) spreadZoomRef.current.style.willChange = value;
+    if (bookTiltRef.current) bookTiltRef.current.style.willChange = value;
+    if (bookRef.current) bookRef.current.style.willChange = value;
+    if (coverHingeRef.current) coverHingeRef.current.style.willChange = value;
+  };
+
+  const setMobileWillChange = (active: boolean) => {
+    const value = active ? "transform, opacity" : "auto";
+    if (mobileBgRef.current) mobileBgRef.current.style.willChange = value;
+    if (mobileBookRef.current) mobileBookRef.current.style.willChange = value;
+    if (mobileCoverCardRef.current) {
+      mobileCoverCardRef.current.style.willChange = value;
+    }
+    if (mobileUnderPageRef.current) {
+      mobileUnderPageRef.current.style.willChange = value;
+    }
+  };
 
   useLayoutEffect(() => {
     gsap.registerPlugin(ScrollTrigger);
@@ -246,12 +264,14 @@ export default function MangaBookHero({
             };
           }
 
+          setDesktopWillChange(true);
+
           const tl = gsap.timeline({
             scrollTrigger: {
               trigger: stageRef.current,
               start: "top top",
               end: "+=1800",
-              scrub: 0.25,
+              scrub: 0.6,
               pin: true,
               anticipatePin: 1,
               invalidateOnRefresh: true,
@@ -261,15 +281,18 @@ export default function MangaBookHero({
                   desktopTiltToRef.current?.xTo(0);
                   desktopTiltToRef.current?.yTo(0);
                 }
+                setDesktopWillChange(self.progress < 0.999);
                 // Hidden at start; reveals only once scrolled and cover is open
                 setBookOpenedState(self.progress >= 0.44);
               },
+              onLeave: () => setDesktopWillChange(false),
+              onEnterBack: () => setDesktopWillChange(true),
             },
           });
 
           tl.to(
             hintRef.current,
-            { opacity: 0, y: 10, duration: 0.14, ease: "power1.out" },
+            { opacity: 0, y: 10, duration: 0.2, ease: "sine.inOut" },
             0
           )
             .to(
@@ -305,7 +328,7 @@ export default function MangaBookHero({
                 scale: 1.35,
                 opacity: 0,
                 duration: 0.64,
-                ease: "power1.inOut",
+                ease: "sine.inOut",
                 force3D: true,
               },
               0.36
@@ -318,7 +341,7 @@ export default function MangaBookHero({
                 scale: 1.08,
                 opacity: 0,
                 duration: 0.64,
-                ease: "power1.inOut",
+                ease: "sine.inOut",
                 force3D: true,
               },
               0.36
@@ -329,142 +352,133 @@ export default function MangaBookHero({
         return () => {
           ctx.revert();
           desktopTiltToRef.current = null;
+          setDesktopWillChange(false);
         };
       }
     );
 
-    // Mobile (< 1024px): Matching 3D Book Animation -> Smoothly opens into Stacked Spread
+    // Mobile (< 1024px): Lightweight, battery-friendly 2D opacity/translate transitions
     mm.add(
       "(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
       () => {
         const ctx = gsap.context(() => {
-          gsap.set(mobileTiltRef.current, {
-            rotateX: 0,
-            rotateY: 0,
-            force3D: true,
-          });
           gsap.set(mobileBookRef.current, {
-            rotateY: -14,
-            rotateX: 4,
+            y: 0,
             scale: 1,
+            opacity: 1,
             force3D: true,
           });
-          gsap.set(mobileCoverHingeRef.current, {
-            rotateY: 0,
-            z: 3,
+          gsap.set(mobileCoverCardRef.current, {
+            y: 0,
+            scale: 1,
+            opacity: 1,
             force3D: true,
           });
-          gsap.set(mobileUnderPageRef.current, { opacity: 0, z: 0 });
+          gsap.set(mobileUnderPageRef.current, {
+            scale: 0.96,
+            opacity: 0,
+            force3D: true,
+          });
 
-          if (mobileTiltRef.current) {
-            mobileTiltToRef.current = {
-              xTo: gsap.quickTo(mobileTiltRef.current, "rotateX", {
-                duration: 0.45,
-                ease: "power3.out",
-              }),
-              yTo: gsap.quickTo(mobileTiltRef.current, "rotateY", {
-                duration: 0.45,
-                ease: "power3.out",
-              }),
-            };
-          }
+          setMobileWillChange(true);
 
           const mobileTl = gsap.timeline({
             scrollTrigger: {
               trigger: mobileHeroRef.current,
               start: "top top",
-              end: "+=760",
-              scrub: 0.25,
+              end: "+=680",
+              scrub: 0.45,
               pin: true,
               anticipatePin: 1,
               invalidateOnRefresh: true,
               onUpdate: (self) => {
                 scrollProgressRef.current = self.progress;
-                if (self.progress > 0.03) {
-                  mobileTiltToRef.current?.xTo(0);
-                  mobileTiltToRef.current?.yTo(0);
-                }
-                setBookOpenedState(self.progress >= 0.48);
+                setMobileWillChange(self.progress < 0.999);
+                setBookOpenedState(self.progress >= 0.45);
               },
+              onLeave: () => setMobileWillChange(false),
+              onEnterBack: () => setMobileWillChange(true),
             },
           });
 
           mobileTl
             .to(
               mobileHintRef.current,
-              { opacity: 0, y: 8, duration: 0.15, ease: "power1.out" },
+              { opacity: 0, y: 8, duration: 0.18, ease: "sine.inOut", force3D: true },
+              0
+            )
+            .to(
+              mobileCoverCardRef.current,
+              {
+                y: -24,
+                scale: 1.04,
+                opacity: 0,
+                duration: 0.48,
+                ease: "sine.inOut",
+                force3D: true,
+              },
               0
             )
             .to(
               mobileUnderPageRef.current,
-              { opacity: 1, duration: 0.08, ease: "none" },
-              0.02
+              {
+                scale: 1,
+                opacity: 1,
+                duration: 0.42,
+                ease: "sine.out",
+                force3D: true,
+              },
+              0.12
             )
             .to(
               mobileBookRef.current,
               {
-                rotateY: 0,
-                rotateX: 0,
-                scale: 1.04,
-                duration: 0.55,
-                ease: "sine.inOut",
-                force3D: true,
-              },
-              0
-            )
-            .to(
-              mobileCoverHingeRef.current,
-              {
-                rotateY: -160,
-                duration: 0.55,
-                ease: "sine.inOut",
-                force3D: true,
-              },
-              0
-            )
-            .to(
-              mobileBookRef.current,
-              {
-                scale: 1.16,
+                y: -16,
+                scale: 1.08,
                 opacity: 0,
-                duration: 0.52,
-                ease: "power1.inOut",
+                duration: 0.46,
+                ease: "sine.inOut",
                 force3D: true,
               },
-              0.48
+              0.54
             );
 
           if (mobileBgRef.current) {
             mobileTl.to(
               mobileBgRef.current,
               {
-                scale: 1.08,
+                scale: 1.06,
                 opacity: 0,
-                duration: 0.52,
-                ease: "power1.inOut",
+                duration: 0.46,
+                ease: "sine.inOut",
                 force3D: true,
               },
-              0.48
+              0.54
             );
           }
 
-          // Stacked Spread Panels Entrance
+          // Stacked Spread Panels 2D Entrance
           const mobileCards = gsap.utils.toArray<HTMLElement>(
             ".mobile-spread-card"
           );
           mobileCards.forEach((card) => {
             gsap.fromTo(
               card,
-              { y: 28, opacity: 0.5 },
+              { y: 22, opacity: 0.65, force3D: true },
               {
                 y: 0,
                 opacity: 1,
-                duration: 0.65,
+                duration: 0.55,
                 ease: "power2.out",
+                force3D: true,
+                clearProps: "transform,willChange",
                 scrollTrigger: {
                   trigger: card,
-                  start: "top 86%",
+                  start: "top 88%",
                   once: true,
+                },
+                onStart: () => {
+                  card.style.willChange = "transform, opacity";
                 },
               }
             );
@@ -473,7 +487,7 @@ export default function MangaBookHero({
 
         return () => {
           ctx.revert();
-          mobileTiltToRef.current = null;
+          setMobileWillChange(false);
         };
       }
     );
@@ -495,6 +509,7 @@ export default function MangaBookHero({
     const tiltTo = desktopTiltToRef.current;
     if (!stageEl || !tiltTo) return;
 
+    setDesktopWillChange(true);
     const rect = stageEl.getBoundingClientRect();
     const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
     const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
@@ -510,29 +525,23 @@ export default function MangaBookHero({
     desktopTiltToRef.current?.yTo(0);
   };
 
-  const handleBookPointerDown = (
-    target: "desktop" | "mobile",
-    e: ReactPointerEvent<HTMLDivElement>
-  ) => {
+  const handleBookPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     if (scrollProgressRef.current > 0.08) return;
     if (e.pointerType === "mouse" && e.button !== 0) return;
 
+    setDesktopWillChange(true);
     e.currentTarget.setPointerCapture(e.pointerId);
     dragStateRef.current = {
       active: true,
       pointerId: e.pointerId,
       startX: e.clientX,
       startY: e.clientY,
-      target,
     };
   };
 
-  const handleBookPointerMove = (
-    target: "desktop" | "mobile",
-    e: ReactPointerEvent<HTMLDivElement>
-  ) => {
+  const handleBookPointerMove = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
-    if (!drag.active || drag.target !== target) return;
+    if (!drag.active) return;
 
     if (scrollProgressRef.current > 0.08) {
       dragStateRef.current = {
@@ -540,33 +549,22 @@ export default function MangaBookHero({
         pointerId: null,
         startX: 0,
         startY: 0,
-        target: null,
       };
       desktopTiltToRef.current?.xTo(0);
       desktopTiltToRef.current?.yTo(0);
-      mobileTiltToRef.current?.xTo(0);
-      mobileTiltToRef.current?.yTo(0);
       return;
     }
 
     const dx = e.clientX - drag.startX;
     const dy = e.clientY - drag.startY;
 
-    if (target === "desktop") {
-      desktopTiltToRef.current?.yTo(clampAngle(dx * 0.16, -28, 32));
-      desktopTiltToRef.current?.xTo(clampAngle(-dy * 0.12, -22, 18));
-    } else {
-      mobileTiltToRef.current?.yTo(clampAngle(dx * 0.14, -20, 24));
-      mobileTiltToRef.current?.xTo(clampAngle(-dy * 0.1, -14, 14));
-    }
+    desktopTiltToRef.current?.yTo(clampAngle(dx * 0.16, -28, 32));
+    desktopTiltToRef.current?.xTo(clampAngle(-dy * 0.12, -22, 18));
   };
 
-  const handleBookPointerEnd = (
-    target: "desktop" | "mobile",
-    e: ReactPointerEvent<HTMLDivElement>
-  ) => {
+  const handleBookPointerEnd = (e: ReactPointerEvent<HTMLDivElement>) => {
     const drag = dragStateRef.current;
-    if (!drag.active || drag.target !== target) return;
+    if (!drag.active) return;
 
     if (e.currentTarget.hasPointerCapture(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
@@ -577,16 +575,10 @@ export default function MangaBookHero({
       pointerId: null,
       startX: 0,
       startY: 0,
-      target: null,
     };
 
-    if (target === "desktop") {
-      desktopTiltToRef.current?.xTo(0);
-      desktopTiltToRef.current?.yTo(0);
-    } else {
-      mobileTiltToRef.current?.xTo(0);
-      mobileTiltToRef.current?.yTo(0);
-    }
+    desktopTiltToRef.current?.xTo(0);
+    desktopTiltToRef.current?.yTo(0);
   };
 
   return (
@@ -608,7 +600,7 @@ export default function MangaBookHero({
           <div
             ref={bgStageRef}
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 z-0 will-change-transform"
+            className="pointer-events-none absolute inset-0 z-0"
           >
             {hasStageVideo && !bgVideoFailed ? (
               <video
@@ -626,9 +618,12 @@ export default function MangaBookHero({
               />
             ) : null}
             {hasStagePoster && (
-              <img
+              <Image
                 src={bookCover.stageBackgroundPoster}
                 alt=""
+                width={1344}
+                height={767}
+                priority
                 draggable={false}
                 onDragStart={(e) => e.preventDefault()}
                 className={`h-full w-full object-cover object-center opacity-90 ${
@@ -668,27 +663,27 @@ export default function MangaBookHero({
         {/* Zoomable Real 3D Hardbound Book Assembly (Bigger 4:5 Volume) */}
         <div
           ref={spreadZoomRef}
-          className="preserve-3d relative z-20 flex items-center justify-center will-change-transform"
+          className="preserve-3d relative z-20 flex items-center justify-center"
         >
           <div
             ref={bookTiltRef}
             data-book-interactive="true"
-            onPointerDown={(e) => handleBookPointerDown("desktop", e)}
-            onPointerMove={(e) => handleBookPointerMove("desktop", e)}
-            onPointerUp={(e) => handleBookPointerEnd("desktop", e)}
-            onPointerCancel={(e) => handleBookPointerEnd("desktop", e)}
-            className="preserve-3d relative will-change-transform"
+            onPointerDown={handleBookPointerDown}
+            onPointerMove={handleBookPointerMove}
+            onPointerUp={handleBookPointerEnd}
+            onPointerCancel={handleBookPointerEnd}
+            className="preserve-3d relative"
           >
             <div
               ref={bookRef}
-              className="preserve-3d relative aspect-[4/5] w-[min(45vw,calc(min(84vh,740px)*0.8))] will-change-transform"
+              className="preserve-3d relative aspect-[4/5] w-[min(45vw,calc(min(84vh,740px)*0.8))]"
             >
               <PhysicalBookEdges thickness={28} jpSubtitle={bookCover.jpSubtitle} />
 
             {/* Base Right Open Manga Page (Hidden at 0% scroll so Scene 3/4 never bleeds) */}
             <div
               ref={rightPageRef}
-              className="absolute inset-0 z-0 flex flex-col justify-between overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] p-4"
+              className="manga-3d-panel absolute inset-0 z-0 flex flex-col justify-between overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] p-4"
             >
               <div className="spine-crease-right pointer-events-none absolute inset-y-0 left-0 w-10" />
 
@@ -703,6 +698,7 @@ export default function MangaBookHero({
                     key={panel.id}
                     panel={panel}
                     hasAsset={Boolean(availableAssets[panel.image])}
+                    priority
                   />
                 ))}
               </div>
@@ -716,10 +712,10 @@ export default function MangaBookHero({
             {/* Hinged 3D Front Cover Wing */}
             <div
               ref={coverHingeRef}
-              className="preserve-3d absolute inset-0 z-20 origin-left will-change-transform"
+              className="preserve-3d absolute inset-0 z-20 origin-left"
             >
               {/* FRONT FACE OF COVER */}
-              <div className="backface-hidden absolute inset-0 z-10 overflow-hidden border-[1.5px] border-[#111315] bg-[#FAF9F6]">
+              <div className="manga-3d-panel absolute inset-0 z-10 overflow-hidden border-[1.5px] border-[#111315] bg-[#FAF9F6]">
                 <h1 className="sr-only">
                   {bookCover.mainTitle} — {bookCover.jpSubtitle}
                 </h1>
@@ -739,9 +735,12 @@ export default function MangaBookHero({
                 />
 
                 {hasCoverPng && !coverImgFailed ? (
-                  <img
+                  <Image
                     src={bookCover.coverArtwork}
                     alt={`${bookCover.mainTitle} (${bookCover.jpSubtitle}) manga cover`}
+                    width={1817}
+                    height={2272}
+                    priority
                     draggable={false}
                     onDragStart={(e) => e.preventDefault()}
                     onError={() => setCoverImgFailed(true)}
@@ -783,6 +782,7 @@ export default function MangaBookHero({
                       key={panel.id}
                       panel={panel}
                       hasAsset={Boolean(availableAssets[panel.image])}
+                      priority
                     />
                   ))}
                 </div>
@@ -807,18 +807,18 @@ export default function MangaBookHero({
         </div>
       </div>
 
-      {/* ==================== MOBILE 3D BOOK OPENING -> STACKED SPREAD ==================== */}
+      {/* ==================== MOBILE 2D BOOK OPENING -> STACKED SPREAD ==================== */}
       <div className="lg:hidden">
         <div
           ref={mobileHeroRef}
-          className="book-stage relative flex h-[100svh] w-full flex-col items-center justify-center overflow-hidden border-b-[1.5px] border-[#111315] bg-[#FAF9F6] px-5 py-6"
+          className="relative flex h-[100svh] w-full flex-col items-center justify-center overflow-hidden border-b-[1.5px] border-[#111315] bg-[#FAF9F6] px-5 py-6"
         >
           {/* Vol. 01 Exclusive Sword Graveyard Video Background (Mobile) */}
           {(hasStageVideo || hasStagePoster) && (
             <div
               ref={mobileBgRef}
               aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-0 will-change-transform"
+              className="pointer-events-none absolute inset-0 z-0"
             >
               {hasStageVideo && !bgVideoFailed ? (
                 <video
@@ -836,9 +836,12 @@ export default function MangaBookHero({
                 />
               ) : null}
               {hasStagePoster && (
-                <img
+                <Image
                   src={bookCover.stageBackgroundPoster}
                   alt=""
+                  width={1344}
+                  height={767}
+                  priority
                   draggable={false}
                   onDragStart={(e) => e.preventDefault()}
                   className={`h-full w-full object-cover object-center opacity-90 ${
@@ -868,26 +871,15 @@ export default function MangaBookHero({
             <span>{bookCover.topRightLabel}</span>
           </div>
 
-          {/* Bigger 3D Physical Book on Mobile */}
+          {/* Lightweight 2D Manga Cover Card on Mobile */}
           <div
-            ref={mobileTiltRef}
-            onPointerDown={(e) => handleBookPointerDown("mobile", e)}
-            onPointerMove={(e) => handleBookPointerMove("mobile", e)}
-            onPointerUp={(e) => handleBookPointerEnd("mobile", e)}
-            onPointerCancel={(e) => handleBookPointerEnd("mobile", e)}
-            style={{ touchAction: "pan-y" }}
-            className="preserve-3d relative z-20 will-change-transform"
+            ref={mobileBookRef}
+            className="relative z-20 aspect-[4/5] w-[min(88vw,calc(74svh*0.8))] max-w-[440px]"
           >
-            <div
-              ref={mobileBookRef}
-              className="preserve-3d relative aspect-[4/5] w-[min(88vw,calc(74svh*0.8))] max-w-[440px] will-change-transform"
-            >
-              <PhysicalBookEdges thickness={18} jpSubtitle={bookCover.jpSubtitle} />
-
-            {/* Under-page revealed as cover hinges open */}
+            {/* Under-page revealed smoothly as cover lifts */}
             <div
               ref={mobileUnderPageRef}
-              className="absolute inset-0 z-0 flex flex-col justify-between overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] p-3.5"
+              className="absolute inset-0 z-0 flex flex-col justify-between overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] p-3.5 shadow-[0_20px_48px_-14px_rgba(17,19,21,0.24)]"
             >
               <div className="spine-crease-right pointer-events-none absolute inset-y-0 left-0 w-7" />
               <div className="relative z-10 flex shrink-0 items-center justify-between border-b border-[#111315]/20 pb-1.5 font-mono-tech text-[9px] tracking-widest text-[#5A626A]">
@@ -907,45 +899,40 @@ export default function MangaBookHero({
               </div>
             </div>
 
-            {/* Hinged Mobile Front Cover */}
+            {/* Mobile Front Cover Card */}
             <div
-              ref={mobileCoverHingeRef}
-              className="preserve-3d absolute inset-0 z-20 origin-left will-change-transform"
+              ref={mobileCoverCardRef}
+              className="absolute inset-0 z-20 overflow-hidden border-[1.5px] border-[#111315] bg-[#FAF9F6] shadow-[0_22px_52px_-16px_rgba(17,19,21,0.3)]"
             >
-              <div className="backface-hidden absolute inset-0 overflow-hidden border-[1.5px] border-[#111315] bg-[#FAF9F6]">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-0 z-20 w-4 bg-gradient-to-r from-[#111315]/26 via-[#111315]/6 to-transparent"
-                />
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute inset-y-0 left-2.5 z-20 w-[2px] border-l border-[#111315]/35"
-                />
-
-                {hasCoverPng && !coverImgFailed ? (
-                  <img
-                    src={bookCover.coverArtwork}
-                    alt={`${bookCover.mainTitle} (${bookCover.jpSubtitle}) manga cover`}
-                    draggable={false}
-                    onDragStart={(e) => e.preventDefault()}
-                    onError={() => setCoverImgFailed(true)}
-                    className="h-full w-full select-none object-cover object-center"
-                  />
-                ) : (
-                  <MangaArtwork
-                    src={bookCover.coverArtwork}
-                    alt={bookCover.mainTitle}
-                    variant="lp-1"
-                    hasAsset={false}
-                  />
-                )}
-              </div>
-
               <div
-                style={{ transform: "rotateY(180deg) translateZ(1px)" }}
-                className="backface-hidden absolute inset-0 border-[1.5px] border-[#111315] bg-[#FAF9F6]"
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-0 z-20 w-4 bg-gradient-to-r from-[#111315]/26 via-[#111315]/6 to-transparent"
               />
-            </div>
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-y-0 left-2.5 z-20 w-[2px] border-l border-[#111315]/35"
+              />
+
+              {hasCoverPng && !coverImgFailed ? (
+                <Image
+                  src={bookCover.coverArtwork}
+                  alt={`${bookCover.mainTitle} (${bookCover.jpSubtitle}) manga cover`}
+                  width={1817}
+                  height={2272}
+                  priority
+                  draggable={false}
+                  onDragStart={(e) => e.preventDefault()}
+                  onError={() => setCoverImgFailed(true)}
+                  className="h-full w-full select-none object-cover object-center"
+                />
+              ) : (
+                <MangaArtwork
+                  src={bookCover.coverArtwork}
+                  alt={bookCover.mainTitle}
+                  variant="lp-1"
+                  hasAsset={false}
+                />
+              )}
             </div>
           </div>
 

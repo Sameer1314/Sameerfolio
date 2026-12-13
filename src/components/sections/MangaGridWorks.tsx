@@ -98,51 +98,80 @@ function ChapterNotesAccordion({
 
     if (isFirstRender.current) {
       isFirstRender.current = false;
-      gsap.set(panel, { height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 });
+      gsap.set(panel, {
+        display: isOpen ? "block" : "none",
+        clipPath: isOpen ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)",
+        opacity: isOpen ? 1 : 0,
+      });
+      gsap.set(content, { y: 0, opacity: isOpen ? 1 : 0, force3D: true });
       return;
     }
 
-    gsap.killTweensOf([panel, content]);
+    const ctx = gsap.context(() => {
+      gsap.killTweensOf([panel, content]);
 
-    if (prefersReducedMotion) {
-      gsap.set(panel, { height: isOpen ? "auto" : 0, opacity: isOpen ? 1 : 0 });
-      gsap.set(content, { y: 0, opacity: isOpen ? 1 : 0 });
-      ScrollTrigger.refresh();
-      return;
-    }
+      if (prefersReducedMotion) {
+        gsap.set(panel, {
+          display: isOpen ? "block" : "none",
+          clipPath: isOpen ? "inset(0 0 0% 0)" : "inset(0 0 100% 0)",
+          opacity: isOpen ? 1 : 0,
+        });
+        gsap.set(content, { y: 0, opacity: isOpen ? 1 : 0 });
+        ScrollTrigger.refresh();
+        return;
+      }
 
-    if (isOpen) {
-      gsap.fromTo(
-        panel,
-        { height: 0, opacity: 0 },
-        {
-          height: "auto",
-          opacity: 1,
-          duration: 0.36,
-          ease: "power2.out",
-          onComplete: () => ScrollTrigger.refresh(),
-        }
-      );
-      gsap.fromTo(
-        content,
-        { y: -8, opacity: 0 },
-        { y: 0, opacity: 1, duration: 0.28, delay: 0.05, ease: "power2.out" }
-      );
-    } else {
-      gsap.to(content, {
-        y: -4,
-        opacity: 0,
-        duration: 0.18,
-        ease: "power2.in",
-      });
-      gsap.to(panel, {
-        height: 0,
-        opacity: 0,
-        duration: 0.28,
-        ease: "power2.inOut",
-        onComplete: () => ScrollTrigger.refresh(),
-      });
-    }
+      if (isOpen) {
+        gsap.set(panel, { display: "block", willChange: "clip-path, opacity" });
+        ScrollTrigger.refresh();
+        gsap.fromTo(
+          panel,
+          { clipPath: "inset(0 0 100% 0)", opacity: 0 },
+          {
+            clipPath: "inset(0 0 0% 0)",
+            opacity: 1,
+            duration: 0.34,
+            ease: "power2.out",
+            onComplete: () => {
+              gsap.set(panel, { clearProps: "willChange,clipPath" });
+            },
+          }
+        );
+        gsap.fromTo(
+          content,
+          { y: -8, opacity: 0, force3D: true },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.28,
+            delay: 0.04,
+            ease: "power2.out",
+            force3D: true,
+          }
+        );
+      } else {
+        gsap.set(panel, { willChange: "clip-path, opacity" });
+        gsap.to(content, {
+          y: -4,
+          opacity: 0,
+          duration: 0.16,
+          ease: "power2.in",
+          force3D: true,
+        });
+        gsap.to(panel, {
+          clipPath: "inset(0 0 100% 0)",
+          opacity: 0,
+          duration: 0.24,
+          ease: "power2.inOut",
+          onComplete: () => {
+            gsap.set(panel, { display: "none", clearProps: "willChange" });
+            ScrollTrigger.refresh();
+          },
+        });
+      }
+    });
+
+    return () => ctx.revert();
   }, [isOpen]);
 
   return (
@@ -203,7 +232,7 @@ export default function MangaGridWorks({
             const bgScrollEl =
               slot.querySelector<HTMLElement>(".manga-3d-bg-scroll");
 
-            // 3D pop-out on scroll entry; clears transform so hover pop-out works cleanly
+            // 3D pop-out on scroll entry; clears transform & willChange once idle
             if (fgScrollEl && bgScrollEl) {
               const entryTl = gsap.timeline({
                 scrollTrigger: {
@@ -211,19 +240,33 @@ export default function MangaGridWorks({
                   start: "top 84%",
                   once: true,
                 },
+                onStart: () => {
+                  fgScrollEl.style.willChange = "transform";
+                  bgScrollEl.style.willChange = "transform";
+                },
+                onComplete: () => {
+                  fgScrollEl.style.willChange = "auto";
+                  bgScrollEl.style.willChange = "auto";
+                },
               });
 
               entryTl
                 .fromTo(
                   fgScrollEl,
-                  { z: 0, scale: 1 },
-                  { z: 35, scale: 1.06, duration: 0.45, ease: "power2.out" },
+                  { z: 0, scale: 1, force3D: true },
+                  {
+                    z: 35,
+                    scale: 1.06,
+                    duration: 0.45,
+                    ease: "power2.out",
+                    force3D: true,
+                  },
                   0
                 )
                 .fromTo(
                   bgScrollEl,
-                  { z: 0 },
-                  { z: -20, duration: 0.45, ease: "power2.out" },
+                  { z: 0, force3D: true },
+                  { z: -20, duration: 0.45, ease: "power2.out", force3D: true },
                   0
                 )
                 .to(
@@ -254,21 +297,61 @@ export default function MangaGridWorks({
             if (depthEl && nextSlot) {
               gsap.fromTo(
                 depthEl,
-                { scale: 1 },
+                { scale: 1, force3D: true },
                 {
                   scale: 0.98,
                   transformOrigin: "center top",
                   ease: "none",
+                  force3D: true,
                   scrollTrigger: {
                     trigger: nextSlot,
                     start: "top 85%",
                     end: "top 20%",
-                    scrub: 0.25,
+                    scrub: 0.35,
                     invalidateOnRefresh: true,
+                    onToggle: (self) => {
+                      depthEl.style.willChange = self.isActive
+                        ? "transform"
+                        : "auto";
+                    },
                   },
                 }
               );
             }
+          });
+        }, sectionRef);
+
+        return () => ctx.revert();
+      }
+    );
+
+    // Mobile (< 1024px): lightweight 2D opacity/translate transitions (no heavy 3D preserve-3d)
+    mm.add(
+      "(max-width: 1023px) and (prefers-reduced-motion: no-preference)",
+      () => {
+        const ctx = gsap.context(() => {
+          const cards = gsap.utils.toArray<HTMLElement>(".work-stack-depth");
+          cards.forEach((card) => {
+            gsap.fromTo(
+              card,
+              { y: 20, opacity: 0.72, force3D: true },
+              {
+                y: 0,
+                opacity: 1,
+                duration: 0.55,
+                ease: "power2.out",
+                force3D: true,
+                clearProps: "transform,willChange",
+                scrollTrigger: {
+                  trigger: card,
+                  start: "top 88%",
+                  once: true,
+                },
+                onStart: () => {
+                  card.style.willChange = "transform, opacity";
+                },
+              }
+            );
           });
         }, sectionRef);
 
@@ -320,19 +403,18 @@ export default function MangaGridWorks({
                 style={stackStyle}
                 className="work-stack-slot lg:sticky lg:top-[var(--stack-top)]"
               >
-                <div className="work-stack-depth will-change-transform">
+                <div className="work-stack-depth">
                   <article className="manga-work-card group flex flex-col p-6 sm:p-7 lg:grid lg:grid-cols-12 lg:gap-8">
                     {/* Left 3D Manga Breakout Frame (NO overflow:hidden on outer perspective wrapper) */}
                     <div
                       data-cursor-interactive="true"
-                      className="relative h-64 shrink-0 sm:h-72 lg:col-span-5 lg:h-[304px] lg:self-start"
-                      style={{ perspective: "1000px" }}
+                      className="relative h-64 shrink-0 sm:h-72 lg:col-span-5 lg:h-[304px] lg:self-start lg:[perspective:1000px]"
                     >
-                      <div className="preserve-3d relative h-full w-full">
+                      <div className="relative h-full w-full lg:[transform-style:preserve-3d]">
                         {/* Background Layer: Halftone Dots + Registration Trims + Vertical JP */}
-                        <div className="preserve-3d manga-3d-bg-scroll absolute inset-0">
+                        <div className="manga-3d-bg-scroll absolute inset-0 lg:[transform-style:preserve-3d]">
                           <div
-                            className="manga-3d-bg-hover relative h-full w-full border-[1.5px] border-[#111315] bg-[#FAF9F6] transition-transform duration-300 ease-out will-change-transform lg:group-hover:[transform:translateZ(-20px)]"
+                            className="manga-3d-bg-hover manga-3d-panel relative h-full w-full border-[1.5px] border-[#111315] bg-[#FAF9F6] transition-transform duration-300 ease-out lg:group-hover:[transform:translateZ(-20px)]"
                             style={{
                               backgroundImage:
                                 "radial-gradient(rgba(17, 19, 21, 0.16) 1px, transparent 1px)",
@@ -371,8 +453,8 @@ export default function MangaGridWorks({
                         </div>
 
                         {/* Foreground Layer: Pops Forward in 3D on Hover & Scroll Entry */}
-                        <div className="preserve-3d manga-3d-fg-scroll pointer-events-none absolute inset-x-7 inset-y-8 sm:inset-x-8 sm:inset-y-8">
-                          <div className="manga-3d-fg-hover pointer-events-auto relative h-full w-full overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] shadow-[3px_3px_0px_#111315] transition-transform duration-300 ease-out will-change-transform lg:group-hover:[transform:translateZ(35px)_scale(1.06)]">
+                        <div className="manga-3d-fg-scroll pointer-events-none absolute inset-x-7 inset-y-8 sm:inset-x-8 sm:inset-y-8 lg:[transform-style:preserve-3d]">
+                          <div className="manga-3d-fg-hover manga-3d-panel pointer-events-auto relative h-full w-full overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] shadow-[3px_3px_0px_#111315] transition-transform duration-300 ease-out lg:group-hover:[transform:translateZ(35px)_scale(1.06)]">
                             {work.artworkImage === "/images/MDPortableX-ray.png" ? (
                               <EditorialXRayWireframe
                                 src={work.artworkImage}

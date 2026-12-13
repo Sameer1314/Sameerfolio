@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import gsap from "gsap";
 
 const INTERACTIVE_SELECTOR =
   "a, button, input, textarea, select, [role='button'], label, [tabindex]:not([tabindex='-1']), [data-book-interactive='true'], [data-cursor-interactive='true']";
 
 const cursorStyles = `
-  .custom-cursor-outer,
+  .custom-cursor-outer-pos,
   .custom-cursor-inner {
     position: fixed;
     left: 0;
@@ -14,29 +15,39 @@ const cursorStyles = `
     z-index: 99999;
     pointer-events: none;
     opacity: 0;
-    will-change: transform;
   }
 
-  .custom-cursor-outer {
+  .custom-cursor-ring {
+    position: relative;
     width: 34px;
     height: 34px;
     border: 1.5px solid #111315;
     border-radius: 50%;
     box-shadow: 0 2px 8px rgba(17, 19, 21, 0.14);
-    transition: width 180ms ease, height 180ms ease, background-color 180ms ease,
-      border-color 180ms ease, opacity 120ms ease;
+    transform: translateZ(0) scale(1);
+    transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  .custom-cursor-outer.is-hovering {
-    width: 48px;
-    height: 48px;
-    border-color: #111315;
+  .custom-cursor-ring::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
     background: rgba(17, 19, 21, 0.06);
+    opacity: 0;
+    transition: opacity 180ms ease;
   }
 
-  .custom-cursor-outer.is-clicked {
-    width: 26px;
-    height: 26px;
+  .custom-cursor-outer-pos.is-hovering .custom-cursor-ring {
+    transform: translateZ(0) scale(1.41);
+  }
+
+  .custom-cursor-outer-pos.is-hovering .custom-cursor-ring::before {
+    opacity: 1;
+  }
+
+  .custom-cursor-outer-pos.is-clicked .custom-cursor-ring {
+    transform: translateZ(0) scale(0.76);
   }
 
   .custom-cursor-inner {
@@ -44,79 +55,177 @@ const cursorStyles = `
     height: 6px;
     border-radius: 50%;
     background: #111315;
-    transition: opacity 120ms ease;
   }
 
   @media (hover: none), (pointer: coarse) {
     *, *::before, *::after { cursor: auto !important; }
     a, button, input, textarea, select, [role='button'], label,
     [tabindex]:not([tabindex='-1']) { cursor: pointer !important; }
-    .custom-cursor-outer, .custom-cursor-inner { display: none; }
+    .custom-cursor-outer-pos, .custom-cursor-inner { display: none; }
   }
 
   @media (prefers-reduced-motion: reduce) {
-    .custom-cursor-outer, .custom-cursor-inner { transition: none; }
+    .custom-cursor-ring,
+    .custom-cursor-ring::before {
+      transition: none;
+    }
   }
 `;
 
 export default function CustomCursor() {
   const outerRef = useRef<HTMLDivElement | null>(null);
   const innerRef = useRef<HTMLDivElement | null>(null);
-  const frameRef = useRef<number | null>(null);
-  const latestPositionRef = useRef({ x: 0, y: 0 });
   const [enabled, setEnabled] = useState(false);
-  const [isHovering, setIsHovering] = useState(false);
-  const [isClicked, setIsClicked] = useState(false);
 
   useEffect(() => {
-    const mediaQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
-    const syncPointerMode = () => setEnabled(mediaQuery.matches);
+    const fineQuery = window.matchMedia("(hover: hover) and (pointer: fine)");
+    const coarseQuery = window.matchMedia("(pointer: coarse)");
+
+    const syncPointerMode = () => {
+      setEnabled(fineQuery.matches && !coarseQuery.matches);
+    };
+
     syncPointerMode();
-    mediaQuery.addEventListener("change", syncPointerMode);
-    return () => mediaQuery.removeEventListener("change", syncPointerMode);
+    fineQuery.addEventListener("change", syncPointerMode);
+    coarseQuery.addEventListener("change", syncPointerMode);
+
+    return () => {
+      fineQuery.removeEventListener("change", syncPointerMode);
+      coarseQuery.removeEventListener("change", syncPointerMode);
+    };
   }, []);
 
   useEffect(() => {
     if (!enabled) return;
 
-    const moveCursor = (event: PointerEvent) => {
-      latestPositionRef.current = { x: event.clientX, y: event.clientY };
-      if (frameRef.current !== null) return;
+    const outerEl = outerRef.current;
+    const innerEl = innerRef.current;
+    if (!outerEl || !innerEl) return;
 
-      frameRef.current = window.requestAnimationFrame(() => {
-        const { x, y } = latestPositionRef.current;
-        const transform = `translate3d(${x}px, ${y}px, 0) translate(-50%, -50%)`;
-        if (outerRef.current) outerRef.current.style.transform = transform;
-        if (innerRef.current) innerRef.current.style.transform = transform;
-        frameRef.current = null;
+    const prefersReducedMotion = window.matchMedia(
+      "(prefers-reduced-motion: reduce)"
+    ).matches;
+
+    let hasRevealed = false;
+    let idleTimer: number | null = null;
+
+    const setActiveWillChange = (active: boolean) => {
+      const value = active ? "transform" : "auto";
+      outerEl.style.willChange = value;
+      innerEl.style.willChange = value;
+    };
+
+    const scheduleIdleClear = () => {
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      idleTimer = window.setTimeout(() => {
+        setActiveWillChange(false);
+      }, 900);
+    };
+
+    const ctx = gsap.context(() => {
+      gsap.set([outerEl, innerEl], {
+        xPercent: -50,
+        yPercent: -50,
+        force3D: true,
+      });
+    });
+
+    const outerDuration = prefersReducedMotion ? 0.01 : 0.18;
+    const innerDuration = prefersReducedMotion ? 0.01 : 0.04;
+
+    const outerXTo = gsap.quickTo(outerEl, "x", {
+      duration: outerDuration,
+      ease: "power3.out",
+    });
+    const outerYTo = gsap.quickTo(outerEl, "y", {
+      duration: outerDuration,
+      ease: "power3.out",
+    });
+    const innerXTo = gsap.quickTo(innerEl, "x", {
+      duration: innerDuration,
+      ease: "power3.out",
+    });
+    const innerYTo = gsap.quickTo(innerEl, "y", {
+      duration: innerDuration,
+      ease: "power3.out",
+    });
+
+    const handlePointerMove = (event: PointerEvent) => {
+      if (event.pointerType === "touch") return;
+
+      setActiveWillChange(true);
+      scheduleIdleClear();
+
+      if (!hasRevealed) {
+        hasRevealed = true;
+        gsap.set([outerEl, innerEl], { x: event.clientX, y: event.clientY });
+        gsap.to([outerEl, innerEl], {
+          opacity: 1,
+          duration: prefersReducedMotion ? 0 : 0.14,
+          ease: "power2.out",
+          overwrite: "auto",
+        });
+        return;
+      }
+
+      outerXTo(event.clientX);
+      outerYTo(event.clientY);
+      innerXTo(event.clientX);
+      innerYTo(event.clientY);
+    };
+
+    const handlePointerOver = (event: PointerEvent) => {
+      const target = event.target;
+      if (!(target instanceof Element)) return;
+      outerEl.classList.toggle(
+        "is-hovering",
+        Boolean(target.closest(INTERACTIVE_SELECTOR))
+      );
+    };
+
+    const handlePointerDown = () => {
+      outerEl.classList.add("is-clicked");
+    };
+
+    const handlePointerUp = () => {
+      outerEl.classList.remove("is-clicked");
+    };
+
+    const handlePointerLeave = () => {
+      hasRevealed = false;
+      setActiveWillChange(false);
+      gsap.to([outerEl, innerEl], {
+        opacity: 0,
+        duration: prefersReducedMotion ? 0 : 0.12,
+        overwrite: "auto",
       });
     };
 
-    const updateHover = (event: PointerEvent) => {
-      const target = event.target;
-      if (!(target instanceof Element)) return;
-      setIsHovering(Boolean(target.closest(INTERACTIVE_SELECTOR)));
-    };
-
-    const handlePointerDown = () => setIsClicked(true);
-    const handlePointerUp = () => setIsClicked(false);
-
-    window.addEventListener("pointermove", moveCursor, { passive: true });
-    document.addEventListener("pointerover", updateHover, { passive: true });
+    window.addEventListener("pointermove", handlePointerMove, { passive: true });
+    document.addEventListener("pointerover", handlePointerOver, {
+      passive: true,
+    });
     window.addEventListener("pointerdown", handlePointerDown, {
       passive: true,
     });
     window.addEventListener("pointerup", handlePointerUp, { passive: true });
+    document.addEventListener("pointerleave", handlePointerLeave, {
+      passive: true,
+    });
 
     return () => {
-      window.removeEventListener("pointermove", moveCursor);
-      document.removeEventListener("pointerover", updateHover);
+      if (idleTimer !== null) window.clearTimeout(idleTimer);
+      window.removeEventListener("pointermove", handlePointerMove);
+      document.removeEventListener("pointerover", handlePointerOver);
       window.removeEventListener("pointerdown", handlePointerDown);
       window.removeEventListener("pointerup", handlePointerUp);
-      if (frameRef.current !== null)
-        window.cancelAnimationFrame(frameRef.current);
+      document.removeEventListener("pointerleave", handlePointerLeave);
+      setActiveWillChange(false);
+      ctx.revert();
     };
   }, [enabled]);
+
+  if (!enabled) return null;
 
   return (
     <>
@@ -124,14 +233,14 @@ export default function CustomCursor() {
       <div
         ref={outerRef}
         aria-hidden="true"
-        className={`custom-cursor-outer${isHovering ? " is-hovering" : ""}${isClicked ? " is-clicked" : ""}`}
-        style={{ opacity: enabled ? 1 : 0 }}
-      />
+        className="custom-cursor-outer-pos"
+      >
+        <div className="custom-cursor-ring" />
+      </div>
       <div
         ref={innerRef}
         aria-hidden="true"
         className="custom-cursor-inner"
-        style={{ opacity: enabled ? 1 : 0 }}
       />
     </>
   );

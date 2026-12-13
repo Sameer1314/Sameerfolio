@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" fill="none">
+  <!-- Solid #111315 rounded-square manga colophon ink stamp -->
+  <rect x="0" y="0" width="32" height="32" rx="7" fill="#111315" />
+
+  <!-- Crisp white Japanese kanji 侍 (Samurai) centered inside -->
+  <g stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="square" stroke-linejoin="miter">
+    <!-- Left radical: 亻 (ninben) -->
+    <path d="M11.5 6 L5.5 16.5" />
+    <path d="M9 12 L9 26" />
+
+    <!-- Right component: 寺 -->
+    <!-- Top earth (土) -->
+    <path d="M14.5 9.5 L25.5 9.5" />
+    <path d="M20 5.8 L20 14.5" />
+    <path d="M12.5 14.5 L27 14.5" />
+
+    <!-- Bottom measure (寸) -->
+    <path d="M13.5 19.5 L26.5 19.5" />
+    <path d="M23 16 L23 25.5 L20 25" />
+    <path d="M15.8 21.8 L17.6 23.8" />
+  </g>
+</svg>

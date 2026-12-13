@@ -66,6 +66,12 @@
   -webkit-backface-visibility: hidden;
 }
 
+.manga-3d-panel {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: translateZ(0);
+}
+
 /* Monochrome Manga Paper & Halftone Textures */
 .manga-halftone {
   background-image: radial-gradient(rgba(17, 19, 21, 0.14) 1px, transparent 1px);
@@ -88,17 +94,63 @@
   box-shadow: 0 14px 36px -14px rgba(17, 19, 21, 0.14);
 }
 
+.manga-skill-card {
+  position: relative;
+  border: 1.5px solid var(--ink-primary);
+  background-color: var(--surface-card);
+  box-shadow: 0 14px 36px -14px rgba(17, 19, 21, 0.14);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.manga-skill-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: 4px 4px 0px var(--ink-primary);
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.manga-skill-card:hover {
+  transform: translate3d(0, -4px, 0);
+}
+
+.manga-skill-card:hover::after {
+  opacity: 1;
+}
+
 .manga-work-card {
+  position: relative;
   border: 1.5px solid var(--ink-primary);
   background-color: var(--surface-card);
   box-shadow: 5px 5px 0px var(--ink-primary);
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 200ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.manga-work-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  box-shadow: 7px 7px 0px var(--ink-primary);
+  opacity: 0;
+  transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .manga-work-card:hover {
   transform: translate3d(-2px, -2px, 0);
-  box-shadow: 7px 7px 0px var(--ink-primary);
+}
+
+.manga-work-card:hover::after {
+  opacity: 1;
+}
+
+@media (min-width: 1024px) {
+  .manga-work-card:hover .manga-3d-bg-hover,
+  .manga-work-card:hover .manga-3d-fg-hover {
+    will-change: transform;
+  }
 }
 
 .no-select-drag,
@@ -141,7 +193,11 @@
   }
 
   .manga-work-card,
-  .manga-work-card:hover {
+  .manga-work-card:hover,
+  .manga-work-card::after,
+  .manga-skill-card,
+  .manga-skill-card:hover,
+  .manga-skill-card::after {
     transform: none !important;
     transition: none !important;
   }

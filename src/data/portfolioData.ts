@@ -14,7 +14,7 @@ export interface StaggeredArtworkCard {
   id: string;
   frameLabel: string;
   jpVerticalTag: string;
-  image: string;
+  image?: string;
   parallaxSpeed: number;
   containImage?: boolean;
   definition?: {
@@ -76,7 +76,8 @@ export const PORTFOLIO_DATA = {
         panelCode: "SCENE // 02",
         jpSfx: "実行!!",
         caption: "PRAMA HIKVISION // SAP & DISPATCH",
-        dialogue: "Every serial verified. Zero daily pendency.",
+        dialogue:
+          "From BCA fundamentals to enterprise dispatch at Prama Hikvision and live full-stack client deployments.",
         image: "/images/workexp.jpg",
       },
     ] as MangaSpreadPanel[],
@@ -87,7 +88,7 @@ export const PORTFOLIO_DATA = {
         jpSfx: "構築!!",
         caption: "NEXT.JS 16 & TYPESCRIPT ARCHITECTURE",
         dialogue:
-          "Translating operational discipline into fast, SEO-driven web applications.",
+          "The operational toolkit driving zero-pendency dispatch,and daily MIS analytics, backed by production web development.",
         image: "/images/skills.jpg",
       },
       {
@@ -95,7 +96,8 @@ export const PORTFOLIO_DATA = {
         panelCode: "SCENE // 04",
         jpSfx: "突破",
         caption: "ENTER THE ARCHIVE",
-        dialogue: "Scroll deeper to inspect works, systems, and credentials.",
+        dialogue:
+          "Available for full-time roles in logistics operations, SAP/MIS data management, and full-stack web development across Mumbai & remote.",
         image: "/images/connect.png",
         containImage: true,
       },
@@ -112,13 +114,12 @@ export const PORTFOLIO_DATA = {
     jpQuote: "「努力は裏切らない。」",
     enQuoteTranslation: "'Effort never betrays you.'",
     resumeLabel: "Resume",
-    resumeUrl: "/SAMEER-SHIVAGAN-Resume-v0.pdf",
+    resumeUrl: "/SAMEER-SHIVAGAN-Resume-v1.pdf",
     staggeredCards: [
       {
         id: "art-card-1",
         frameLabel: "FIG. 01 // CLASSIC",
         jpVerticalTag: "システム構築",
-        image: "/images/manga/grid-art-1.jpg",
         parallaxSpeed: -30,
         definition: {
           jpWord: "生き甲斐",
@@ -232,19 +233,19 @@ export const PORTFOLIO_DATA = {
         "Data Structures",
         "HTML5 / CSS3 / JS",
       ],
-      artworkImage: "/images/manga/work-bca.jpg",
+      artworkImage: "/images/edu.jpg",
     },
   ] as MangaWorkItem[],
 
   skillsMatrix: [
     {
-      group: "WEB & FRONTEND",
+      group: "WEB & PROGRAMMING",
       items: [
         "Next.js 16 (App Router)",
         "React 18",
         "TypeScript",
+        "Python",
         "Tailwind CSS",
-        "GSAP & Lenis",
         "HTML5 / CSS3 / JS",
       ],
     },

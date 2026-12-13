@@ -11,9 +11,22 @@ import Lenis from "lenis";
 import gsap from "gsap";
 import { ScrollTrigger } from "gsap/ScrollTrigger";
 
-interface SmoothScrollContextValue {
-  scrollTo: (target: string | number | HTMLElement, offset?: number) => void;
+interface SmoothScrollOptions {
+  offset?: number;
+  duration?: number;
+  easing?: (t: number) => number;
 }
+
+interface SmoothScrollContextValue {
+  scrollTo: (
+    target: string | number | HTMLElement,
+    offsetOrOptions?: number | SmoothScrollOptions
+  ) => void;
+}
+
+// Smooth, symmetric ease-in-out curve for gentle acceleration and feather-soft settle
+const easeInOutCubic = (t: number) =>
+  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
 const SmoothScrollContext = createContext<SmoothScrollContextValue>({
   scrollTo: () => {},
@@ -43,14 +56,13 @@ export default function SmoothScroll({
       return;
     }
 
-    // Rule 1: Silky desktop + mobile touch inertia
+    // Rule 1: Silky desktop + mobile touch inertia synced to GSAP ticker
     const lenis = new Lenis({
-      lerp: 0.075,
+      lerp: 0.085,
       smoothWheel: true,
       wheelMultiplier: 1,
       syncTouch: true,
-      syncTouchLerp: 0.09,
-      touchMultiplier: 1.25,
+      touchMultiplier: 1.5,
     });
 
     lenisRef.current = lenis;
@@ -86,14 +98,31 @@ export default function SmoothScroll({
 
   const scrollTo = (
     target: string | number | HTMLElement,
-    offset: number = 0
+    offsetOrOptions: number | SmoothScrollOptions = 0
   ) => {
+    const options: SmoothScrollOptions =
+      typeof offsetOrOptions === "number"
+        ? { offset: offsetOrOptions }
+        : offsetOrOptions;
+    const offset = options.offset ?? 0;
     const resolvedTarget = target === "#book-hero" ? 0 : target;
 
     if (lenisRef.current) {
+      const distance =
+        typeof resolvedTarget === "number"
+          ? Math.abs(window.scrollY - (resolvedTarget + offset))
+          : 1600;
+
+      // Returning to cover (y = 0) gets a longer, softly cushioned glide so the 3D book folds shut smoothly
+      const defaultDuration =
+        resolvedTarget === 0
+          ? Math.min(2.6, Math.max(1.35, 1.05 + distance / 2200))
+          : 1.25;
+
       lenisRef.current.scrollTo(resolvedTarget, {
         offset,
-        duration: 1.15,
+        duration: options.duration ?? defaultDuration,
+        easing: options.easing ?? easeInOutCubic,
       });
       return;
     }

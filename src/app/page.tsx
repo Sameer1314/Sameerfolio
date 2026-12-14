@@ -1,11 +1,17 @@
 import fs from "node:fs";
 import path from "node:path";
+import dynamic from "next/dynamic";
 import MangaBookHero from "@/components/sections/MangaBookHero";
 import PersonaSection from "@/components/sections/PersonaSection";
-import MangaGridWorks from "@/components/sections/MangaGridWorks";
 import ArsenalSection from "@/components/sections/ArsenalSection";
-import CleanFooter from "@/components/sections/CleanFooter";
 import { PORTFOLIO_DATA } from "@/data/portfolioData";
+
+const MangaGridWorks = dynamic(
+  () => import("@/components/sections/MangaGridWorks")
+);
+const CleanFooter = dynamic(
+  () => import("@/components/sections/CleanFooter")
+);
 
 function collectAvailablePublicAssets(): Record<string, boolean> {
   const publicDir = path.join(process.cwd(), "public");

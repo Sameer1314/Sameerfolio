@@ -35,6 +35,8 @@ interface MangaArtworkProps {
   containImage?: boolean;
   colorful?: boolean;
   priority?: boolean;
+  fetchPriority?: "high" | "low" | "auto";
+  sizes?: string;
   className?: string;
 }
 
@@ -419,6 +421,8 @@ export default function MangaArtwork({
   containImage = false,
   colorful = false,
   priority = false,
+  fetchPriority,
+  sizes = "(max-width: 768px) 90vw, 50vw",
   className = "",
 }: MangaArtworkProps) {
   const [imgFailed, setImgFailed] = useState(false);
@@ -433,7 +437,9 @@ export default function MangaArtwork({
         width={dims.width}
         height={dims.height}
         priority={priority}
-        loading={priority ? undefined : "lazy"}
+        loading={priority ? "eager" : "lazy"}
+        fetchPriority={fetchPriority ?? (priority ? "high" : undefined)}
+        sizes={sizes}
         draggable={false}
         onDragStart={(e) => e.preventDefault()}
         onError={() => setImgFailed(true)}

@@ -107,13 +107,13 @@
   position: absolute;
   inset: 0;
   pointer-events: none;
-  box-shadow: 4px 4px 0px var(--ink-primary);
+  box-shadow: 7px 7px 0px var(--ink-primary);
   opacity: 0;
   transition: opacity 200ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .manga-skill-card:hover {
-  transform: translate3d(0, -4px, 0);
+  transform: translate3d(-2px, -2px, 0);
 }
 
 .manga-skill-card:hover::after {
@@ -175,6 +175,39 @@
     rgba(17, 19, 21, 0.18) 0%,
     rgba(17, 19, 21, 0.05) 12%,
     transparent 35%
+  );
+}
+
+.book-edge-right {
+  background-color: #FAF9F6;
+  background-image: repeating-linear-gradient(
+    to right,
+    #FAF9F6 0px,
+    #FAF9F6 1.5px,
+    #D0CCC2 2px,
+    #FAF9F6 2.5px
+  );
+}
+
+.book-edge-top {
+  background-color: #FAF9F6;
+  background-image: repeating-linear-gradient(
+    to bottom,
+    #FAF9F6 0px,
+    #FAF9F6 1.5px,
+    #D0CCC2 2px,
+    #FAF9F6 2.5px
+  );
+}
+
+.book-edge-bottom {
+  background-color: #FAF9F6;
+  background-image: repeating-linear-gradient(
+    to top,
+    #FAF9F6 0px,
+    #FAF9F6 1.5px,
+    #D0CCC2 2px,
+    #FAF9F6 2.5px
   );
 }
 

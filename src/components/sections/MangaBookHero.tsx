@@ -1,6 +1,6 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { PointerEvent as ReactPointerEvent } from "react";
 import Image from "next/image";
 import gsap from "gsap";
@@ -20,11 +20,54 @@ function SpreadPanelCard({
   panel,
   hasAsset,
   priority = false,
+  stacked = false,
 }: {
   panel: MangaSpreadPanel;
   hasAsset: boolean;
   priority?: boolean;
+  stacked?: boolean;
 }) {
+  if (stacked) {
+    return (
+      <div className="flex flex-col overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF]">
+        <div className="flex items-center justify-between border-b border-[#111315] bg-[#FAF9F6] px-3 py-1.5">
+          <span className="font-mono-tech text-[10px] font-bold tracking-widest text-[#111315]">
+            {panel.panelCode}
+          </span>
+          <span className="font-jp text-[10px] font-bold text-[#5A626A]">
+            {panel.jpSfx}
+          </span>
+        </div>
+
+        <div
+          className={`relative w-full overflow-hidden bg-[#FFFFFF] ${
+            panel.containImage ? "aspect-[16/9] p-3" : "aspect-[16/10]"
+          }`}
+        >
+          <MangaArtwork
+            src={panel.image}
+            alt={panel.caption}
+            variant={panel.id as "lp-1" | "lp-2" | "rp-1" | "rp-2"}
+            hasAsset={hasAsset}
+            containImage={Boolean(panel.containImage)}
+            priority={priority}
+            fetchPriority={priority ? "high" : undefined}
+            sizes="(max-width: 1023px) 92vw, 50vw"
+          />
+        </div>
+
+        <div className="border-t border-[#111315] bg-[#FAF9F6]/70 px-3 py-2.5">
+          <p className="font-mono-tech text-[9px] font-semibold tracking-[0.14em] text-[#5A626A]">
+            {panel.caption}
+          </p>
+          <p className="font-sans-editorial mt-1 text-xs font-bold leading-relaxed text-[#111315]">
+            &ldquo;{panel.dialogue}&rdquo;
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="manga-3d-panel flex min-h-0 flex-1 flex-col overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF]">
       <div className="flex shrink-0 items-center justify-between border-b border-[#111315] bg-[#FAF9F6] px-2.5 py-1">
@@ -44,6 +87,8 @@ function SpreadPanelCard({
           hasAsset={hasAsset}
           containImage={Boolean(panel.containImage)}
           priority={priority}
+          fetchPriority={priority ? "high" : undefined}
+          sizes="(max-width: 768px) 90vw, 50vw"
           className={panel.containImage ? "pb-9" : ""}
         />
         <div className="absolute right-2 bottom-2 left-2 max-w-[92%] border border-[#111315] bg-[#FFFFFF]/95 px-2 py-1">
@@ -68,14 +113,13 @@ function PhysicalBookEdges({
 }) {
   return (
     <>
-      {/* Back Hardcover Board casting grounded physical shadow */}
+      {/* Back Hardcover Board with crisp lightweight offset border/shadow */}
       <div
         aria-hidden="true"
         style={{
           transform: `translateZ(-${thickness}px)`,
-          boxShadow: "28px 36px 68px -12px rgba(17, 19, 21, 0.36)",
         }}
-        className="pointer-events-none absolute inset-0 border-[1.5px] border-[#111315] bg-[#1E2024]"
+        className="pointer-events-none absolute inset-0 border-[1.5px] border-[#111315] bg-[#1E2024] shadow-[10px_14px_0px_rgba(17,19,21,0.14)]"
       />
 
       {/* Left Bound Spine Face */}
@@ -86,7 +130,7 @@ function PhysicalBookEdges({
           transformOrigin: "left center",
           transform: "rotateY(90deg)",
         }}
-        className="pointer-events-none absolute inset-y-0 left-0 flex flex-col items-center justify-between border-y border-l border-[#111315] bg-gradient-to-r from-[#111315] via-[#282B30] to-[#111315] py-6 text-[#FAF9F6]"
+        className="pointer-events-none absolute inset-y-0 left-0 flex flex-col items-center justify-between border-y border-l border-[#111315] bg-[#1A1C20] py-6 text-[#FAF9F6]"
       >
         <span className="font-mono-tech text-[8px] tracking-widest opacity-80">
           01
@@ -106,10 +150,8 @@ function PhysicalBookEdges({
           width: `${thickness}px`,
           transformOrigin: "right center",
           transform: "rotateY(-90deg)",
-          backgroundImage:
-            "repeating-linear-gradient(to right, #FAF9F6 0px, #FAF9F6 1.5px, #D0CCC2 2px, #FAF9F6 2.5px)",
         }}
-        className="pointer-events-none absolute top-[2px] right-0 bottom-[2px] border-y border-[#111315]/45 shadow-[inset_0_0_8px_rgba(17,19,21,0.16)]"
+        className="book-edge-right pointer-events-none absolute top-[2px] right-0 bottom-[2px] border-y border-r border-[#111315]/45"
       />
 
       {/* Top Page-Edge Stack */}
@@ -119,10 +161,8 @@ function PhysicalBookEdges({
           height: `${thickness}px`,
           transformOrigin: "top center",
           transform: "rotateX(-90deg)",
-          backgroundImage:
-            "repeating-linear-gradient(to bottom, #FAF9F6 0px, #FAF9F6 1.5px, #D0CCC2 2px, #FAF9F6 2.5px)",
         }}
-        className="pointer-events-none absolute top-0 right-[2px] left-[2px] border-x border-[#111315]/45 shadow-[inset_0_0_8px_rgba(17,19,21,0.14)]"
+        className="book-edge-top pointer-events-none absolute top-0 right-[2px] left-[2px] border-x border-t border-[#111315]/45"
       />
 
       {/* Bottom Page-Edge Stack */}
@@ -132,10 +172,8 @@ function PhysicalBookEdges({
           height: `${thickness}px`,
           transformOrigin: "bottom center",
           transform: "rotateX(90deg)",
-          backgroundImage:
-            "repeating-linear-gradient(to top, #FAF9F6 0px, #FAF9F6 1.5px, #D0CCC2 2px, #FAF9F6 2.5px)",
         }}
-        className="pointer-events-none absolute right-[2px] bottom-0 left-[2px] border-x border-[#111315]/45 shadow-[inset_0_0_10px_rgba(17,19,21,0.18)]"
+        className="book-edge-bottom pointer-events-none absolute right-[2px] bottom-0 left-[2px] border-x border-b border-[#111315]/45"
       />
     </>
   );
@@ -187,6 +225,27 @@ export default function MangaBookHero({
 
   const [coverImgFailed, setCoverImgFailed] = useState(false);
   const [bgVideoFailed, setBgVideoFailed] = useState(false);
+  const [activeVideoViewport, setActiveVideoViewport] = useState<
+    "desktop" | "mobile" | null
+  >(null);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    let rafId = 0;
+
+    const syncViewport = () => {
+      setActiveVideoViewport(mq.matches ? "desktop" : "mobile");
+    };
+
+    // Defer background video source attachment by one paint frame so the cover artwork claims priority bandwidth
+    rafId = window.requestAnimationFrame(syncViewport);
+    mq.addEventListener("change", syncViewport);
+
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      mq.removeEventListener("change", syncViewport);
+    };
+  }, []);
 
   const hasCoverPng = availableAssets[bookCover.coverArtwork] ?? true;
   const hasStageVideo = availableAssets[bookCover.stageBackground] ?? true;
@@ -602,7 +661,7 @@ export default function MangaBookHero({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 z-0"
           >
-            {hasStageVideo && !bgVideoFailed ? (
+            {hasStageVideo && !bgVideoFailed && activeVideoViewport === "desktop" ? (
               <video
                 src={bookCover.stageBackground}
                 poster={
@@ -612,7 +671,7 @@ export default function MangaBookHero({
                 loop
                 muted
                 playsInline
-                preload="auto"
+                preload="metadata"
                 onError={() => setBgVideoFailed(true)}
                 className="h-full w-full object-cover object-center opacity-90 motion-reduce:hidden"
               />
@@ -623,11 +682,12 @@ export default function MangaBookHero({
                 alt=""
                 width={1344}
                 height={767}
-                priority
+                loading="lazy"
+                sizes="100vw"
                 draggable={false}
                 onDragStart={(e) => e.preventDefault()}
                 className={`h-full w-full object-cover object-center opacity-90 ${
-                  hasStageVideo && !bgVideoFailed
+                  hasStageVideo && !bgVideoFailed && activeVideoViewport === "desktop"
                     ? "hidden motion-reduce:block"
                     : "block"
                 }`}
@@ -698,7 +758,6 @@ export default function MangaBookHero({
                     key={panel.id}
                     panel={panel}
                     hasAsset={Boolean(availableAssets[panel.image])}
-                    priority
                   />
                 ))}
               </div>
@@ -740,7 +799,10 @@ export default function MangaBookHero({
                     alt={`${bookCover.mainTitle} (${bookCover.jpSubtitle}) manga cover`}
                     width={1817}
                     height={2272}
-                    priority
+                    priority={true}
+                    loading="eager"
+                    fetchPriority="high"
+                    sizes="(max-width: 768px) 90vw, 50vw"
                     draggable={false}
                     onDragStart={(e) => e.preventDefault()}
                     onError={() => setCoverImgFailed(true)}
@@ -767,7 +829,7 @@ export default function MangaBookHero({
               {/* INSIDE-LEFT PAGE FACE (180deg, backface-hidden) */}
               <div
                 style={{ transform: "rotateY(180deg) translateZ(1px)" }}
-                className="backface-hidden absolute inset-0 flex flex-col justify-between overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] p-4 shadow-[-10px_20px_48px_-14px_rgba(17,19,21,0.22)]"
+                className="backface-hidden absolute inset-0 flex flex-col justify-between overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] p-4 shadow-[-4px_6px_0px_rgba(17,19,21,0.12)]"
               >
                 <div className="spine-crease-left pointer-events-none absolute inset-y-0 right-0 w-10" />
 
@@ -820,7 +882,7 @@ export default function MangaBookHero({
               aria-hidden="true"
               className="pointer-events-none absolute inset-0 z-0"
             >
-              {hasStageVideo && !bgVideoFailed ? (
+              {hasStageVideo && !bgVideoFailed && activeVideoViewport === "mobile" ? (
                 <video
                   src={bookCover.stageBackground}
                   poster={
@@ -830,7 +892,7 @@ export default function MangaBookHero({
                   loop
                   muted
                   playsInline
-                  preload="auto"
+                  preload="metadata"
                   onError={() => setBgVideoFailed(true)}
                   className="h-full w-full object-cover object-center opacity-90 motion-reduce:hidden"
                 />
@@ -841,11 +903,12 @@ export default function MangaBookHero({
                   alt=""
                   width={1344}
                   height={767}
-                  priority
+                  loading="lazy"
+                  sizes="100vw"
                   draggable={false}
                   onDragStart={(e) => e.preventDefault()}
                   className={`h-full w-full object-cover object-center opacity-90 ${
-                    hasStageVideo && !bgVideoFailed
+                    hasStageVideo && !bgVideoFailed && activeVideoViewport === "mobile"
                       ? "hidden motion-reduce:block"
                       : "block"
                   }`}
@@ -879,7 +942,7 @@ export default function MangaBookHero({
             {/* Under-page revealed smoothly as cover lifts */}
             <div
               ref={mobileUnderPageRef}
-              className="absolute inset-0 z-0 flex flex-col justify-between overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] p-3.5 shadow-[0_20px_48px_-14px_rgba(17,19,21,0.24)]"
+              className="absolute inset-0 z-0 flex flex-col justify-between overflow-hidden border-[1.5px] border-[#111315] bg-[#FFFFFF] p-3.5 shadow-[4px_6px_0px_rgba(17,19,21,0.12)]"
             >
               <div className="spine-crease-right pointer-events-none absolute inset-y-0 left-0 w-7" />
               <div className="relative z-10 flex shrink-0 items-center justify-between border-b border-[#111315]/20 pb-1.5 font-mono-tech text-[9px] tracking-widest text-[#5A626A]">
@@ -902,7 +965,7 @@ export default function MangaBookHero({
             {/* Mobile Front Cover Card */}
             <div
               ref={mobileCoverCardRef}
-              className="absolute inset-0 z-20 overflow-hidden border-[1.5px] border-[#111315] bg-[#FAF9F6] shadow-[0_22px_52px_-16px_rgba(17,19,21,0.3)]"
+              className="absolute inset-0 z-20 overflow-hidden border-[1.5px] border-[#111315] bg-[#FAF9F6] shadow-[6px_8px_0px_rgba(17,19,21,0.16)]"
             >
               <div
                 aria-hidden="true"
@@ -919,7 +982,10 @@ export default function MangaBookHero({
                   alt={`${bookCover.mainTitle} (${bookCover.jpSubtitle}) manga cover`}
                   width={1817}
                   height={2272}
-                  priority
+                  priority={true}
+                  loading="eager"
+                  fetchPriority="high"
+                  sizes="(max-width: 768px) 90vw, 50vw"
                   draggable={false}
                   onDragStart={(e) => e.preventDefault()}
                   onError={() => setCoverImgFailed(true)}
@@ -952,44 +1018,54 @@ export default function MangaBookHero({
           </div>
         </div>
 
-        {/* Stacked Two-Page Black & White Manga Spread */}
+        {/* Stacked Two-Page Black & White Manga Spread (Page 01 above Page 02) */}
         <div
           ref={mobileSpreadRef}
-          className="space-y-6 bg-[#FAF9F6] px-4 py-12 sm:px-6"
+          className="mx-auto flex max-w-xl flex-col gap-6 bg-[#FAF9F6] px-4 py-10 sm:px-6"
         >
-          <div className="mobile-spread-card border-[1.5px] border-[#111315] bg-[#FFFFFF] p-4 shadow-[0_12px_30px_-14px_rgba(17,19,21,0.16)]">
-            <div className="mb-3 flex items-center justify-between border-b border-[#111315]/20 pb-2 font-mono-tech text-[10px] tracking-widest text-[#5A626A]">
-              <span>OPEN SPREAD // PAGE {openSpread.leftPageNumber}</span>
+          {/* PAGE 01 */}
+          <article className="mobile-spread-card border-[1.5px] border-[#111315] bg-[#FFFFFF] p-4 shadow-[4px_6px_0px_rgba(17,19,21,0.12)]">
+            <div className="mb-3.5 flex items-center justify-between border-b border-[#111315]/20 pb-2 font-mono-tech text-[10px] tracking-widest text-[#5A626A]">
+              <span>PAGE {openSpread.leftPageNumber}</span>
               <span>{bookCover.jpSubtitle}</span>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-4">
               {openSpread.leftPanels.map((panel) => (
-                <div key={panel.id} className="h-56">
-                  <SpreadPanelCard
-                    panel={panel}
-                    hasAsset={Boolean(availableAssets[panel.image])}
-                  />
-                </div>
+                <SpreadPanelCard
+                  key={panel.id}
+                  panel={panel}
+                  hasAsset={Boolean(availableAssets[panel.image])}
+                  stacked
+                />
               ))}
             </div>
-          </div>
+            <div className="mt-3.5 flex items-center justify-between font-mono-tech text-[9px] tracking-[0.2em] text-[#5A626A]">
+              <span>{bookCover.crescentLabel}</span>
+              <span>+ × +</span>
+            </div>
+          </article>
 
-          <div className="mobile-spread-card border-[1.5px] border-[#111315] bg-[#FFFFFF] p-4 shadow-[0_12px_30px_-14px_rgba(17,19,21,0.16)]">
-            <div className="mb-3 flex items-center justify-between border-b border-[#111315]/20 pb-2 font-mono-tech text-[10px] tracking-widest text-[#5A626A]">
-              <span>OPEN SPREAD // PAGE {openSpread.rightPageNumber}</span>
+          {/* PAGE 02 */}
+          <article className="mobile-spread-card border-[1.5px] border-[#111315] bg-[#FFFFFF] p-4 shadow-[4px_6px_0px_rgba(17,19,21,0.12)]">
+            <div className="mb-3.5 flex items-center justify-between border-b border-[#111315]/20 pb-2 font-mono-tech text-[10px] tracking-widest text-[#5A626A]">
               <span>{bookCover.mainTitle}</span>
+              <span>PAGE {openSpread.rightPageNumber}</span>
             </div>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div className="flex flex-col gap-4">
               {openSpread.rightPanels.map((panel) => (
-                <div key={panel.id} className="h-56">
-                  <SpreadPanelCard
-                    panel={panel}
-                    hasAsset={Boolean(availableAssets[panel.image])}
-                  />
-                </div>
+                <SpreadPanelCard
+                  key={panel.id}
+                  panel={panel}
+                  hasAsset={Boolean(availableAssets[panel.image])}
+                  stacked
+                />
               ))}
             </div>
-          </div>
+            <div className="mt-3.5 flex items-center justify-between font-mono-tech text-[9px] tracking-[0.2em] text-[#5A626A]">
+              <span>+ × +</span>
+              <span>CONTINUE ↓</span>
+            </div>
+          </article>
         </div>
       </div>
     </section>

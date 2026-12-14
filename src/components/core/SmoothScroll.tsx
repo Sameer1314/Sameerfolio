@@ -85,13 +85,13 @@ export default function SmoothScroll({
     };
     window.addEventListener("load", onLoadRefresh);
 
-    const refreshTimer = window.setTimeout(() => {
+    const rafId = window.requestAnimationFrame(() => {
       ScrollTrigger.refresh();
       setIsReady(true);
-    }, 120);
+    });
 
     return () => {
-      window.clearTimeout(refreshTimer);
+      window.cancelAnimationFrame(rafId);
       window.removeEventListener("load", onLoadRefresh);
       gsap.ticker.remove(onTick);
       lenis.off("scroll", ScrollTrigger.update);

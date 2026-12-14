@@ -36,7 +36,7 @@ export default function ArsenalSection() {
             return (
               <div
                 key={group.group}
-                className="manga-skill-card flex flex-col overflow-hidden"
+                className="manga-skill-card flex flex-col"
               >
                 {/* Card Header Band with Halftone Texture Strip */}
                 <div className="border-b border-[#111315]/15 bg-[#FAF9F6]/60">

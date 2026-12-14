@@ -13,7 +13,7 @@ import { PORTFOLIO_DATA } from "@/data/portfolioData";
 import { useSmoothScroll } from "@/components/core/SmoothScroll";
 
 const ACTION_PILL_BASE =
-  "relative inline-flex w-full items-center justify-between gap-3 rounded-full border-[1.5px] border-[#111315] px-5 py-2.5 font-mono-tech text-xs font-medium transition-[transform,background-color,color] duration-200 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:shadow-[3px_3px_0px_#111315] after:opacity-0 after:transition-opacity after:duration-200 hover:after:opacity-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:after:transition-none";
+  "relative inline-flex w-full items-center justify-between gap-3 rounded-full border-[1.5px] border-[#111315] px-5 py-2.5 font-mono-tech text-xs font-medium transition-[transform,background-color,color] duration-200 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 after:pointer-events-none after:absolute after:-inset-[1.5px] after:rounded-full after:shadow-[3px_3px_0px_#111315] after:opacity-0 after:transition-opacity after:duration-200 hover:after:opacity-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:after:transition-none";
 
 export default function CleanFooter() {
   const { contact, bookCover, persona } = PORTFOLIO_DATA;
@@ -30,31 +30,45 @@ export default function CleanFooter() {
   }, []);
 
   const handleCopyEmail = async (value: string) => {
-    try {
-      if (navigator.clipboard && window.isSecureContext) {
+    let copied = false;
+
+    if (navigator.clipboard && window.isSecureContext) {
+      try {
         await navigator.clipboard.writeText(value);
-      } else {
+        copied = true;
+      } catch {
+        copied = false;
+      }
+    }
+
+    if (!copied) {
+      try {
         const textarea = document.createElement("textarea");
         textarea.value = value;
         textarea.setAttribute("readonly", "");
         textarea.style.position = "fixed";
+        textarea.style.top = "0";
+        textarea.style.left = "0";
         textarea.style.opacity = "0";
         document.body.appendChild(textarea);
         textarea.select();
-        document.execCommand("copy");
+        textarea.setSelectionRange(0, value.length);
+        copied = document.execCommand("copy");
         document.body.removeChild(textarea);
+      } catch {
+        copied = false;
       }
-
-      setCopiedEmail(true);
-      if (copyTimerRef.current !== null) {
-        window.clearTimeout(copyTimerRef.current);
-      }
-      copyTimerRef.current = window.setTimeout(() => {
-        setCopiedEmail(false);
-      }, 2000);
-    } catch {
-      // Clipboard access denied; fail silently without breaking UI
     }
+
+    if (!copied) return;
+
+    setCopiedEmail(true);
+    if (copyTimerRef.current !== null) {
+      window.clearTimeout(copyTimerRef.current);
+    }
+    copyTimerRef.current = window.setTimeout(() => {
+      setCopiedEmail(false);
+    }, 2000);
   };
 
   return (
@@ -105,7 +119,8 @@ export default function CleanFooter() {
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-[#111315]" />
               </span>
               <h3 className="font-display text-xl font-bold leading-snug text-[#111315]/90 sm:text-2xl">
-                OPEN FOR SUPPLY CHAIN, ENTERPRISE DATA &amp; WEB ENGINEERING ROLES
+                OPEN FOR SUPPLY CHAIN, ENTERPRISE DATA &amp; WEB ENGINEERING
+                ROLES
               </h3>
             </div>
 
@@ -120,9 +135,7 @@ export default function CleanFooter() {
                 <a
                   href={persona.resumeUrl}
                   download
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="relative inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111315] bg-[#FFFFFF] px-5 py-2.5 font-mono-tech text-xs font-semibold tracking-wide text-[#111315] transition-[transform,background-color,color] duration-200 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#111315] hover:text-[#FAF9F6] after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:shadow-[3px_3px_0px_#111315] after:opacity-0 after:transition-opacity after:duration-200 hover:after:opacity-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:after:transition-none"
+                  className="relative inline-flex items-center gap-2 rounded-full border-[1.5px] border-[#111315] bg-[#FFFFFF] px-5 py-2.5 font-mono-tech text-xs font-semibold tracking-wide text-[#111315] transition-[transform,background-color,color] duration-200 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 hover:bg-[#111315] hover:text-[#FAF9F6] after:pointer-events-none after:absolute after:-inset-[1.5px] after:rounded-full after:shadow-[3px_3px_0px_#111315] after:opacity-0 after:transition-opacity after:duration-200 hover:after:opacity-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:after:transition-none"
                 >
                   <Download className="h-3.5 w-3.5 shrink-0" />
                   <span>Download Resume (PDF)</span>

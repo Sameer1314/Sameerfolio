@@ -14,7 +14,7 @@ A minimalist **Black-and-White Editorial Manga & 3D Physical Book** developer po
 - **Live Client Work:** [MD Portable X-Ray Services (`portablexrayinmumbai.com`)](https://portablexrayinmumbai.com/) — mobile-first healthcare diagnostics web platform serving Mumbai, Navi Mumbai, and Thane with JSON-LD SEO (`LocalBusiness`, `FAQ`, `AggregateRating`) and WhatsApp booking flows
 - **Email:** `sameershivgan18@gmail.com`
 - **Phone:** `+91 9730356674`
-- **Resume:** `/SAMEER-SHIVAGAN-Resume-v0.pdf`
+- **Resume:** `/SAMEER-SHIVAGAN-Resume-v1.pdf`
 
 ---
 

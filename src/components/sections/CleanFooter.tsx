@@ -8,12 +8,9 @@ import {
   Download,
   Mail,
   MapPin,
-  Phone,
 } from "lucide-react";
 import { PORTFOLIO_DATA } from "@/data/portfolioData";
 import { useSmoothScroll } from "@/components/core/SmoothScroll";
-
-type CopyTarget = "email" | "phone" | null;
 
 const ACTION_PILL_BASE =
   "relative inline-flex w-full items-center justify-between gap-3 rounded-full border-[1.5px] border-[#111315] px-5 py-2.5 font-mono-tech text-xs font-medium transition-[transform,background-color,color] duration-200 ease-out hover:-translate-x-0.5 hover:-translate-y-0.5 after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:shadow-[3px_3px_0px_#111315] after:opacity-0 after:transition-opacity after:duration-200 hover:after:opacity-100 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:after:transition-none";
@@ -21,7 +18,7 @@ const ACTION_PILL_BASE =
 export default function CleanFooter() {
   const { contact, bookCover, persona } = PORTFOLIO_DATA;
   const { scrollTo } = useSmoothScroll();
-  const [copiedTarget, setCopiedTarget] = useState<CopyTarget>(null);
+  const [copiedEmail, setCopiedEmail] = useState(false);
   const copyTimerRef = useRef<number | null>(null);
 
   useEffect(() => {
@@ -32,7 +29,7 @@ export default function CleanFooter() {
     };
   }, []);
 
-  const handleCopy = async (target: Exclude<CopyTarget, null>, value: string) => {
+  const handleCopyEmail = async (value: string) => {
     try {
       if (navigator.clipboard && window.isSecureContext) {
         await navigator.clipboard.writeText(value);
@@ -48,12 +45,12 @@ export default function CleanFooter() {
         document.body.removeChild(textarea);
       }
 
-      setCopiedTarget(target);
+      setCopiedEmail(true);
       if (copyTimerRef.current !== null) {
         window.clearTimeout(copyTimerRef.current);
       }
       copyTimerRef.current = window.setTimeout(() => {
-        setCopiedTarget(null);
+        setCopiedEmail(false);
       }, 2000);
     } catch {
       // Clipboard access denied; fail silently without breaking UI
@@ -138,7 +135,7 @@ export default function CleanFooter() {
           <div className="flex w-full flex-col gap-3 sm:max-w-sm lg:ml-auto lg:w-[340px] lg:shrink-0">
             <button
               type="button"
-              onClick={() => handleCopy("email", contact.email)}
+              onClick={() => handleCopyEmail(contact.email)}
               aria-label={`Copy email address ${contact.email}`}
               className={`${ACTION_PILL_BASE} bg-[#FFFFFF] text-[#111315] hover:bg-[#111315] hover:text-[#FAF9F6]`}
             >
@@ -146,26 +143,7 @@ export default function CleanFooter() {
                 <Mail className="h-3.5 w-3.5 shrink-0" />
                 <span className="truncate">{contact.email}</span>
               </span>
-              {copiedTarget === "email" ? (
-                <span className="shrink-0 font-mono-tech text-[10px] font-bold tracking-[0.14em]">
-                  COPIED ✓
-                </span>
-              ) : (
-                <Copy className="h-3.5 w-3.5 shrink-0 opacity-60" />
-              )}
-            </button>
-
-            <button
-              type="button"
-              onClick={() => handleCopy("phone", contact.phone)}
-              aria-label={`Copy phone number ${contact.phone}`}
-              className={`${ACTION_PILL_BASE} bg-[#FFFFFF] text-[#111315] hover:bg-[#111315] hover:text-[#FAF9F6]`}
-            >
-              <span className="flex items-center gap-2.5">
-                <Phone className="h-3.5 w-3.5 shrink-0" />
-                <span>{contact.phone}</span>
-              </span>
-              {copiedTarget === "phone" ? (
+              {copiedEmail ? (
                 <span className="shrink-0 font-mono-tech text-[10px] font-bold tracking-[0.14em]">
                   COPIED ✓
                 </span>
@@ -195,7 +173,7 @@ export default function CleanFooter() {
 
           <button
             type="button"
-            onClick={() => scrollTo(0, { duration: 1.4 })}
+            onClick={() => scrollTo(0)}
             className="group relative inline-flex items-center gap-2 rounded-full border border-[#111315]/20 bg-[#FFFFFF]/90 px-4 py-2 font-mono-tech text-[10px] font-bold tracking-[0.16em] text-[#111315] transition-[transform,background-color,color,border-color] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] hover:-translate-y-0.5 hover:border-[#111315]/85 hover:bg-[#111315] hover:text-[#FAF9F6] after:pointer-events-none after:absolute after:inset-0 after:rounded-full after:shadow-[0_10px_24px_-8px_rgba(17,19,21,0.28)] after:opacity-0 after:transition-opacity after:duration-300 hover:after:opacity-100 active:translate-y-0 motion-reduce:transition-none motion-reduce:hover:transform-none motion-reduce:after:transition-none"
           >
             <ArrowUp className="h-3 w-3 shrink-0 transition-transform duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] group-hover:-translate-y-0.5 motion-reduce:transition-none motion-reduce:group-hover:transform-none" />

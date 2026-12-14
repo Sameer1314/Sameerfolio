@@ -275,11 +275,10 @@ export const PORTFOLIO_DATA = {
 
   contact: {
     email: "sameershivgan18@gmail.com",
-    phone: "+91 9730356674",
     location: "Mumbai, Maharashtra, India",
     socials: [
-      { label: "LinkedIn", url: "https://linkedin.com" },
-      { label: "GitHub", url: "https://github.com" },
+      { label: "LinkedIn", url: "https://www.linkedin.com/in/sameer-shivgan/" },
+      { label: "GitHub", url: "https://github.com/Sameer1314" },
       { label: "Live Client Work", url: "https://portablexrayinmumbai.com/" },
     ],
   },

@@ -24,9 +24,13 @@ interface SmoothScrollContextValue {
   ) => void;
 }
 
-// Smooth, symmetric ease-in-out curve for gentle acceleration and feather-soft settle
-const easeInOutCubic = (t: number) =>
-  t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+// Velvety ease-in-out curve blending sine and cubic for unhurried mid-scroll speed and a feather-soft settle
+const easeInOutSmooth = (t: number) => {
+  const sine = -(Math.cos(Math.PI * t) - 1) / 2;
+  const cubic =
+    t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  return sine * 0.7 + cubic * 0.3;
+};
 
 const SmoothScrollContext = createContext<SmoothScrollContextValue>({
   scrollTo: () => {},
@@ -58,11 +62,11 @@ export default function SmoothScroll({
 
     // Rule 1: Silky desktop + mobile touch inertia synced to GSAP ticker
     const lenis = new Lenis({
-      lerp: 0.085,
+      lerp: 0.068,
       smoothWheel: true,
-      wheelMultiplier: 1,
+      wheelMultiplier: 0.9,
       syncTouch: true,
-      touchMultiplier: 1.5,
+      touchMultiplier: 1.35,
     });
 
     lenisRef.current = lenis;
@@ -113,16 +117,16 @@ export default function SmoothScroll({
           ? Math.abs(window.scrollY - (resolvedTarget + offset))
           : 1600;
 
-      // Returning to cover (y = 0) gets a longer, softly cushioned glide so the 3D book folds shut smoothly
+      // Returning to cover (y = 0) gets a slower, softly cushioned glide so scrolling up feels unhurried and the 3D book folds shut smoothly
       const defaultDuration =
         resolvedTarget === 0
-          ? Math.min(2.6, Math.max(1.35, 1.05 + distance / 2200))
-          : 1.25;
+          ? Math.min(3.8, Math.max(2.1, 1.5 + distance / 1600))
+          : 1.35;
 
       lenisRef.current.scrollTo(resolvedTarget, {
         offset,
         duration: options.duration ?? defaultDuration,
-        easing: options.easing ?? easeInOutCubic,
+        easing: options.easing ?? easeInOutSmooth,
       });
       return;
     }
